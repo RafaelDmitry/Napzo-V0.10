@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /notebooks/{uid} {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider == "google.com";
+      }
+      function valid() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(["saved", "history"])
+          && data.saved is list && data.saved.size() <= 100
+          && data.history is list && data.history.size() <= 100;
+      }
+      allow get, delete: if owner();
+      allow create, update: if owner() && valid();
+    }
+  }
+}
