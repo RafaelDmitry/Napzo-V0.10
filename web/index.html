@@ -1,0 +1,161 @@
+<!doctype html>
+<html data-design="rail" lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#100e25" />
+    <meta
+      name="description"
+      content="Set a location alarm for your next stop with Napzo. Rest easy. Arrive awake."
+    />
+    <title>Napzo · Rest easy. Arrive awake.</title>
+    <link rel="icon" href="assets/logo.svg" />
+    <script>
+      // Keep links shared before the Railway landing page was added.
+      function openSharedView() {
+        if (/^#(?:app|zozo-(?:travel|sleep|wake|alarm))$/.test(location.hash)) {
+          location.replace("app.html" + location.search + (location.hash === "#app" ? "" : location.hash));
+        }
+      }
+      openSharedView();
+      addEventListener("hashchange", openSharedView);
+    </script>
+    <link rel="stylesheet" href="railway.css" />
+    <script src="railway.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#" aria-label="Napzo">
+        <img src="assets/logo.svg" alt="" />
+        Napzo
+      </a>
+      <div class="tools">
+        <button data-act="guide" class="guideBtn">
+          <i data-i="book"></i>
+          <span data-idn="Cara pakai">Guide</span>
+        </button>
+        <button id="lang">
+          <i data-i="globe"></i>
+          <span>EN</span>
+        </button>
+        <button id="theme"></button>
+        <button data-act="login" class="sign">
+          <i data-i="user"></i>
+          <span data-idn="Masuk">Sign in</span>
+        </button>
+      </div>
+    </header>
+    <section id="landing">
+      <main class="hub">
+        <div class="zozo sleep" role="button" tabindex="0" aria-label="Zozo · Guide">
+          <em>✦</em>
+          <em>✦</em>
+        </div>
+        <h1>Napzo</h1>
+        <p class="slogan">Rest easy. Arrive awake.</p>
+        <div class="actions">
+          <a class="card primary" href="app.html" id="openApp">
+            <i data-i="globe"></i>
+            <span data-idn="Buka di Browser">Open in Browser</span>
+            <i data-i="arrow"></i>
+          </a>
+          <button class="card" data-act="download">
+            <i data-i="download"></i>
+            <span data-idn="Unduh Aplikasi">Download App</span>
+            <i data-i="chevron"></i>
+          </button>
+          <div class="divider" aria-hidden="true"><span>✦</span>
+          <div class="horizon"><svg class="west" viewBox="0 0 440 330" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="fir" fill="var(--trees)"><path d="M0 0v-12" stroke="var(--trees)" stroke-width="4"/><path d="M0-57l-11 23h5l-10 16h7l-12 13h42L9-18h7L6-34h5Z"/></g>
+    <g id="cloud" stroke="var(--cloud)" stroke-width="2"><path d="M0 0h19q3-9 15-9 5-16 23-10 9 3 10 10 13-2 18 9h18M39 7h21m8 0h6"/></g>
+    <g id="lightpost" stroke="var(--rail)"><path d="M0 0v-63q0-6 6-6h10v6"/><path d="M10-59h12l-4-5h-4Z" fill="var(--rail)"/><rect x="12" y="-57" width="8" height="3" rx="1.5" stroke="none" fill="var(--lit)"/></g>
+  </defs>
+  <g class="sky">
+    <path class="moon" fill="var(--lit)" d="M122 39a22 22 0 1 0 26 30 22 22 0 0 1-26-30Z"/>
+    <circle class="daylight" fill="#ffbd47" cx="128" cy="60" r="21"/>
+    <use href="#cloud" x="180" y="113"/><use href="#cloud" transform="translate(-14 94) scale(.68)"/>
+    <path stroke="var(--cloud)" d="M25 147h38m8 0h8m199-78h21"/>
+    <g fill="var(--rail)"><circle cx="61" cy="36" r="1.4"/><circle cx="220" cy="54" r="1.9"/><circle cx="320" cy="151" r="1.5"/></g>
+  </g>
+  <path fill="var(--far)" d="M0 193 66 146q8-5 18 0l70 48 58-24q11-5 19 1l102 68 64 25H0Z"/>
+  <path fill="var(--near)" d="M0 152q29 16 91 65l108 14 86-24q18-6 42 8l78 49H0Z"/>
+  <use href="#fir" transform="translate(21 261) scale(1.35)"/><use href="#fir" transform="translate(57 262) scale(.86)"/><use href="#fir" transform="translate(265 263) scale(.95)"/><use href="#fir" transform="translate(294 263) scale(.65)"/>
+  <g class="station" stroke="var(--rail)" fill="var(--ground)">
+    <path d="M87 256h148v7H87zM104 255v-58h108v58m-104-40h101" />
+    <path d="M97 183h121l19 16H78Z" fill="var(--paint)"/><path d="M77 199h161v4H77zm23 4v52h5v-52zm110 0v52h5v-52z"/>
+    <rect x="117" y="204" width="81" height="5" rx="2" stroke="none" fill="var(--lit)"/>
+    <path d="M126 249v6m36-6v6m-40-6h45v-5h-45zm0-10h45v-8h-45zM181 187v-8" />
+    <circle cx="187" cy="221" r="10.5" fill="var(--lit)" stroke="var(--ground)" stroke-width="3"/>
+    <path d="M187 215v6l4 2" stroke="#36294e"/>
+    <use href="#lightpost" transform="translate(67 263) scale(-.86 .86)"/>
+  </g>
+  <path stroke="var(--rail)" stroke-width="3" d="M-2 264h326q10 0 17 7l27 27q7 7 18 7h56"/>
+  <g fill="var(--ground)" stroke="var(--rail)" stroke-width="3"><circle cx="38" cy="264" r="5"/><circle cx="262" cy="264" r="6"/></g>
+</svg>
+<svg class="east" viewBox="0 0 440 330" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="car" stroke="var(--rail)" fill="var(--paint)">
+      <path d="M31-47v-4q0-3 3-3h45l4 7"/>
+      <path d="M9-8v-19l6-15q2-5 10-5h81q5 0 5 6v33Z"/>
+      <path d="M11-21h98m-98 5h98" stroke="var(--stripe)" stroke-width="2.5"/>
+      <g fill="var(--lit)" stroke="none">
+        <path d="M12-27l5-14h7v14Z"/>
+        <rect x="48" y="-41" width="11" height="14" rx="1.7"/><rect x="62" y="-41" width="11" height="14" rx="1.7"/><rect x="76" y="-41" width="11" height="14" rx="1.7"/>
+        <circle cx="14" cy="-12" r="2.3"/>
+      </g>
+      <g fill="var(--ground)" stroke-width="1.7">
+        <rect x="30" y="-41" width="12" height="32" rx="1.7"/><rect x="92" y="-41" width="12" height="32" rx="1.7"/>
+        <path d="M25-7h17v5H25zm55 0h17v5H80z"/>
+      </g>
+      <path stroke="var(--lit)" stroke-width="5.5" d="M36-36v7m62-7v7"/>
+    </g>
+  </defs>
+  <g class="sky">
+    <use href="#cloud" x="290" y="65"/><use href="#cloud" transform="translate(97 130) scale(.82)"/>
+    <path stroke="var(--cloud)" d="M224 99h34m-25 7h36m-70-56h-10m-6 0h-17"/>
+    <g fill="var(--rail)"><circle cx="338" cy="117" r="1.7"/><circle cx="111" cy="75" r="1.7"/><circle cx="217" cy="160" r="1.6"/><circle cx="400" cy="34" r="2"/></g>
+  </g>
+  <path fill="var(--far)" d="M42 264 177 190q13-8 26-1l54 25 104-66q10-7 23 1l60 44v71Z"/>
+  <path fill="var(--near)" d="M79 264 123 230v-23h36v-17h21v25l36 9 66-34 44 16 78-47 37-3v108Z"/>
+  <use href="#fir" transform="translate(400 263) scale(1.3)"/><use href="#fir" transform="translate(437 264) scale(1.75)"/>
+  <g stroke="var(--cloud)" stroke-width="2"><path d="M377 263v-117m-59 117v-98m-11 5h23m31-16h31M445 138q-58 46-126 32-47 17-95 5m153-21-18 14"/></g>
+  <path stroke="var(--rail)" stroke-width="3" d="M-2 305h61q10 0 17-7l27-27q7-7 18-7h321"/>
+  <circle cx="118" cy="264" r="7" fill="var(--lit)" stroke="var(--ground)" stroke-width="3"/>
+  <clipPath id="platform"><rect x="119" y="170" width="340" height="94"/></clipPath><g clip-path="url(#platform)"><g class="carriage">
+    <g transform="translate(128 263)">
+      <path d="M111-30h12v18h-12Z" stroke="var(--rail)" fill="var(--ground)"/>
+      <use href="#car"/><use href="#car" transform="translate(234 0) scale(-1 1)"/>
+      <path d="M148-55l-12-8 16-10m-9 0h19" stroke="var(--rail)"/>
+    </g>
+  </g>
+</g></svg>
+</div></div>
+          <button class="card" data-act="feedback">
+            <i data-i="chat"></i>
+            <span data-idn="Kirim Masukan">Feedback</span>
+            <i data-i="chevron"></i>
+          </button>
+          <button class="card" data-act="donate">
+            <i data-i="heart"></i>
+            <span data-idn="Dukung Kami">Support Us</span>
+            <i data-i="chevron"></i>
+          </button>
+        </div>
+      </main>
+      <footer>
+        <div>
+          <button data-act="github">GitHub</button>
+          <button data-act="linkedin">LinkedIn</button>
+          <button data-act="privacy" data-idn="Privasi">Privacy</button>
+          <button data-act="terms" data-idn="Ketentuan">Terms</button>
+        </div>
+        <small>© 2026 Napzo &nbsp; · &nbsp; Railway v0.10</small>
+      </footer>
+    </section>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <button class="close" data-act="close" aria-label="Close"><i data-i="x"></i></button>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+#notebook.synced svg,#savePlace.marked svg {fill:currentColor}
+#savePlace,#ticket #edit {color:var(--lav);width:38px;flex:none;min-height:36px}
+#savePlace[hidden] {display:none}
+#destination {flex:1}
+.noGoal #destination {font-weight:510}
+#notebook:disabled {opacity:.6;cursor:default}
+#dialog:has(.book) {padding:24px;width:min(94vw,438px);max-height:88dvh;overflow:auto}
+#dialog:has(.book) #dismiss {min-height:44px;width:44px;top:14px;right:12px}
+.book h2 {margin-right:30px;white-space:normal}
+.book h3 {font:540 22px/1.2 Fredoka;margin:16px 0 8px}
+.book p {margin:8px 0 14px;font:600 15px/1.5 Nunito;overflow-wrap:anywhere}
+.book button {min-height:44px}
+.book button:focus-visible,#savePlace:focus-visible,#notebook:focus-visible {outline:2px solid var(--lav);outline-offset:1px}
+.book nav {display:flex;gap:20px;border-bottom:1px solid var(--rule)}
+.book nav button {color:var(--quiet);font-size:16px;border-radius:0;border-bottom:3px solid transparent}
+.book nav button[aria-pressed=true] {border-color:var(--lav);color:var(--lav)}
+.bookTools,.bookLine {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bookTools {min-height:50px;font-size:14px;color:var(--quiet)}
+.bookTools button {color:var(--lav);padding:0 4px}
+.book #confirmBook,.book #deletePlace {color:var(--alert)}
+.bookIntro {text-align:center;padding:16px 8px 10px}
+.bookIntro>i {display:inline-flex;color:var(--lav);margin:0 auto}
+.bookIntro>i svg {width:36px;height:36px}
+.book .primary {font-size:16px;margin-top:6px;height:auto;padding:10px 14px}
+.bookLine {border-top:1px solid var(--rule);padding:6px 0}
+.bookLine button {text-align:left}
+.bookLine button:hover {background:var(--hover)}
+.usePlace {flex:1;justify-content:flex-start;gap:13px;padding:9px 5px}
+.usePlace i {color:var(--lav);flex:none}
+.usePlace span {min-width:0}
+.usePlace strong,.usePlace small {display:block;overflow-wrap:anywhere}
+.usePlace small {font-weight:600;font-size:14px;line-height:1.4}
+.bookEdit {width:44px;flex:none;color:var(--quiet)}
+.bookEdit svg {width:18px;height:18px}
+.book input {width:100%;display:block;border:1px solid var(--rule);border-radius:8px;padding:12px;margin-top:6px}
+#bookStatus {color:var(--lav);font-size:14px}
+#bookStatus:empty {display:none}
+@media(max-width:1160px){#notebook span{display:none}.actions{gap:14px}}
+@media(max-width:760px){
+ .actions {gap:2px}
+ .actions :is(#notebook,#guide,#openSearch,#prefs) {min-width:43px;min-height:44px}
+ #dialog:has(.book){padding:21px 18px}
+ .book nav {gap:16px}
+ .book nav button {font-size:15px}
+ #ticket #startBox .primary {font-size:clamp(14px,3.8vw,17px);line-height:1.1}
+}
+@media(max-width:375px){
+ header .actions :is(#notebook,#guide,#openSearch,#prefs){min-width:39px}
+ header .logo{font-size:23px;gap:4px}
+ .book nav{gap:11px}
+ .book nav button{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.book button{transition:none}}
+.bookReload {margin:8px auto 0;color:var(--lav)}
+@media(min-width:761px){
+ #ticket #edit,#ticket #savePlace{min-height:44px;width:44px}
+}
