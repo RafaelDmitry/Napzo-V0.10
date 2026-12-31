@@ -6,7 +6,7 @@ A travel alarm for passengers. Open the map, allow location access if you want t
 
 ## Google sign-in on GitHub Pages
 
-The web client uses Firebase Authentication and Cloud Firestore. Guest mode also works without Firebase. Selecting Sign in opens the account screen. A Google popup is requested only after you choose to continue. Sessions are in memory and end on reload. Saved places and alarms can then be reopened by signing in again. Other tabs can refresh their account list manually.
+The web client uses Firebase Authentication and Cloud Firestore. Guest mode also works without Firebase. Selecting Sign in opens the account screen. A Google popup is requested only after you choose to continue. Firebase restores the session after a reload or browser restart when site storage is available. To sign out on this browser, open My trips → Account → Sign out. Sign out before leaving a shared device. Clearing site data or revoking the session can require a new sign-in. Other tabs can refresh their account list manually.
 
 To deploy a fork, create a Firebase web app, enable Google as an authentication provider, add the GitHub Pages hostname to the authorized domains, then create a Firestore database in production mode. Publish the included Firestore rules before enabling account writes. In web/firebase-config.js export the public Firebase web settings as firebaseConfig. Do not add private keys or service account files. GitHub Actions publishes only web/.
 
@@ -16,7 +16,7 @@ The only Firestore document used by a signed-in account is notebooks/{uid}. It i
 
 Tap the bookmark beside a destination to name it. Reuse or edit saved places in My trips. An alarm adds one history entry the first time it rings, including labelled demos. A snooze does not add another. The most recent 100 places and 100 alarms are kept per list. Clearing history keeps saved places.
 
-Browser mode stores both lists in local storage. Account mode opens separate lists until reload. Existing local data is never imported automatically. Only selected destinations, their labels, alarm times, modes and simulation flags are recorded. Account requests require a trusted server identity and database. Browser data is separate from the signed-in account.
+Browser mode stores both lists in local storage. Account mode opens separate lists for the signed-in user. Existing local data is never imported automatically. Only selected destinations, their labels, alarm times, modes and simulation flags are recorded. Account requests require a trusted server identity and database. Browser data is separate from the signed-in account.
 
 ## Development
 
