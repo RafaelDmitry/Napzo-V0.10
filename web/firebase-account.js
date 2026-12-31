@@ -1,41 +1,65 @@
 import {firebaseConfig} from './firebase-config.js';
 import {createStore} from './cloud-store.mjs';
 
-let account;
-export async function prepare() {
+let starting;
+
+export function prepare() {
+  // The landing page and the dashboard both wait for the initial Auth state.
+  starting ??= initialize().catch(error => { starting=null; throw error });
+  return starting;
+}
+
+async function initialize() {
   if (!firebaseConfig?.projectId) throw Object.assign(Error('Configuration missing'),{code:'config'});
-  if (account) return account;
-  const [{initializeApp},authSDK,fire]=await Promise.all([
+  const [{initializeApp},sdk]=await Promise.all([
     import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
-    import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')
+    import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js')
   ]);
   const app=initializeApp(firebaseConfig,'napzo-v010');
-  // Each Pages project shares an origin. Discard this session on reload.
-  const auth=authSDK.initializeAuth(app,{
-    persistence:authSDK.inMemoryPersistence,
-    popupRedirectResolver:authSDK.browserPopupRedirectResolver
+  const auth=sdk.initializeAuth(app,{
+    persistence:[sdk.indexedDBLocalPersistence,sdk.browserLocalPersistence],
+    popupRedirectResolver:sdk.browserPopupRedirectResolver
   });
-  const db=fire.getFirestore(app);
-  const provider=new authSDK.GoogleAuthProvider();
+  const provider=new sdk.GoogleAuthProvider();
   provider.setCustomParameters({prompt:'select_account'});
-  let store,uid;
-  account={
-    async login(lang) {
+  await auth.authStateReady();
+
+  // Each store is bound to exactly one sign-in, even if another tab switches users.
+  function session(user) {
+    if (!user) return null;
+    let store;
+    return {
+      uid:user.uid,
+      label:user.displayName||user.email||'Google',
+      async book(command) {
+        if (!store) {
+          const fire=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js');
+          store=createStore({db:fire.getFirestore(app),doc:fire.doc,getDocFromServer:fire.getDocFromServer,runTransaction:fire.runTransaction,uid:user.uid});
+        }
+        if (auth.currentUser!==user) throw Error('Session changed');
+        const result=await store(command);
+        if (auth.currentUser!==user) throw Error('Session changed');
+        return result;
+      },
+      async logout() {
+        if (auth.currentUser===user) await sdk.signOut(auth);
+      }
+    };
+  }
+  return {
+    observe(listener) {
+      // Deliver the restored account before the UI allows saving trips.
+      let current=auth.currentUser;
+      listener(session(current));
+      return sdk.onAuthStateChanged(auth,user=>{
+        if (user===current) return;
+        current=user;
+        listener(session(user));
+      });
+    },
+    login(lang) {
       auth.languageCode=lang;
-      const {user}=await authSDK.signInWithPopup(auth,provider);
-      uid=user.uid;
-      store=createStore({db,doc:fire.doc,getDocFromServer:fire.getDocFromServer,runTransaction:fire.runTransaction,uid});
-    },
-    async book(command) {
-      if (!uid || uid!==auth.currentUser?.uid) throw Error('Sign in again');
-      return store(command);
-    },
-    get label(){return auth.currentUser?.displayName||auth.currentUser?.email||'Google'},
-    async logout(){
-      await authSDK.signOut(auth);
-      store=null;uid=null;
+      return sdk.signInWithPopup(auth,provider);
     }
   };
-  return account;
 }

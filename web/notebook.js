@@ -16,10 +16,12 @@ function localBook(){
 }
 function initNotebook(){
  book=localBook();
+ connectAccount().catch(()=>{});
  $('edit').onclick=searchOpen;
  $('notebook').onclick=()=>openNotebook('saved');
  $('savePlace').onclick=()=>{
-  if(!position||state||draw||busyBook)return;
+  if(!position||state||draw||busyBook||loginInProgress||checkingSession)return;
+  if(syncState!=='ready')return openNotebook('saved');
   const place=shortPlace(dest),entry=placeKey(place);
   const existing=book.saved.find(row=>row.entry===entry);
   if(existing)return editPlace(existing);
@@ -37,7 +39,7 @@ function notebookUI(){
   $(key).title=title;$(key).setAttribute('aria-label',title)
  }
  $('savePlace').hidden=!dest||!!state;
- $('savePlace').disabled=busyBook;
+ $('savePlace').disabled=busyBook||loginInProgress||checkingSession;
  $('savePlace').classList.toggle('marked',!!saved);
  $('notebook').disabled=!!state||!!draw||busyBook;
  $('notebook').classList.toggle('synced',accountMode);
@@ -60,7 +62,81 @@ function exampleChooser(){
   $('dialog').close();target(homeStop(n));begin(true)
  }
 }
-let firebaseUser, pendingProvider;
+let firebaseUser=null, pendingProvider, checkingSession=false, syncState='ready';
+let syncVersion=0, loginInProgress=false;
+function currentBookTab(){
+ if(!$('dialog').open)return null;
+ return $('content').querySelector('.book [data-page][aria-pressed="true"]')?.dataset.page;
+}
+function connectAccount(){
+ if(location.protocol==='file:')return Promise.resolve(null);
+ if(pendingProvider)return pendingProvider;
+ checkingSession=true;
+ notebookUI();
+ const load=import('./firebase-account.js').then(m=>m.prepare());
+ let initialCheck;
+ const timeout=new Promise((_,reject)=>{
+  initialCheck=setTimeout(()=>reject(Error('Session timeout')),12000)
+ });
+ pendingProvider=Promise.race([load,timeout]).then(provider=>{
+  clearTimeout(initialCheck);
+  provider.observe(applySession);
+  return provider
+ }).catch(error=>{
+  clearTimeout(initialCheck);
+  pendingProvider=null;checkingSession=false;notebookUI();
+  const tab=currentBookTab();
+  if(tab&&tab!=='account')openNotebook(tab);
+  throw error
+ });
+ return pendingProvider
+}
+function applySession(next){
+ const tab=currentBookTab();
+ const switched=firebaseUser!==next;
+ checkingSession=false;
+ if(!switched){
+  notebookUI();
+  if(tab&&tab!=='account')openNotebook(tab);
+  return
+ }
+ // Retire pending reads and remove the former account's rows before any network call.
+ syncVersion++;
+ firebaseUser=next;accountMode=!!next;
+ googleCredential='';
+ book=next?{saved:[],history:[]}:localBook();
+ syncState=next?'loading':'ready';
+ if($('dialog').open&&$('content').querySelector('.book')){
+  openNotebook(next&&loginInProgress?'saved':tab||'account')
+ }
+ notebookUI();
+ if(next)loadAccountLists(true)
+}
+async function loadAccountLists(initial=false){
+ const owner=firebaseUser,version=++syncVersion;
+ if(!owner)return;
+ syncState='loading';
+ const before=currentBookTab();
+ if(!initial&&before)openNotebook(before);
+ let timer;
+ try{
+  const next=await Promise.race([owner.book(),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('Sync timeout')),12000)
+  })]);
+  if(version!==syncVersion)return;
+  book=next;syncState='ready'
+ }catch{
+  if(version===syncVersion)syncState='offline'
+ }finally{
+  clearTimeout(timer);
+  if(version===syncVersion){
+   const tab=currentBookTab();
+   if(tab)openNotebook(tab);
+   notebookUI()
+  }
+ }
+}
+
 function accountError(error){
  const messages={
   'auth/popup-blocked':tr('Allow pop-ups for this site and try again.','Izinkan pop-up untuk situs ini lalu coba lagi.'),
@@ -79,28 +155,21 @@ async function offerGoogle(){
  button.disabled=true;
  button.textContent=tr('Connecting…','Menghubungkan…');
  try{
-  pendingProvider??=import('./firebase-account.js').then(m=>m.prepare());
-  const provider=await pendingProvider;
+  const provider=await connectAccount();
   if(!button.isConnected)return;
   button.disabled=false;
   button.textContent=tr('Continue with Google','Masuk dengan Google');
   button.onclick=async()=>{
-   if(busyBook||state)return;
-   busyBook=true;button.disabled=true;notebookUI();
+   if(busyBook||state||loginInProgress)return;
+   loginInProgress=true;button.disabled=true;notebookUI();
    note.textContent=tr('Choose a Google account…','Pilih akun Google…');
    try{
-    await provider.login(id?'id':'en');
-    const next=await provider.book();
-    if(!button.isConnected||!$('dialog').open||state){await provider.logout();return}
-    book=next;accountMode=true;firebaseUser=provider;
-    openNotebook('saved')
+    await provider.login(id?'id':'en')
    }catch(error){
-    await provider.logout().catch(()=>{});
-    note.textContent=accountError(error)
-   }finally{button.disabled=false;busyBook=false;notebookUI()}
+    if(note.isConnected)note.textContent=accountError(error)
+   }finally{loginInProgress=false;button.disabled=false;notebookUI()}
   }
  }catch(error){
-  pendingProvider=null;
   if(!button.isConnected)return;
   if(['localhost','127.0.0.1'].includes(location.hostname)){
    button.disabled=false;
@@ -117,7 +186,7 @@ async function offerGoogle(){
   button.disabled=false
  }
 }
-// Keep credentials in page memory only. No token or account data in browser storage.
+// The optional local Node adapter keeps its ID token in memory only.
 let googleCredential='',googleScript;
 async function offerLocalGoogle(){
  const button=$('switchBook');
@@ -176,10 +245,20 @@ function bookProblem(message){
  if(status&&$('dialog').open)status.textContent=message;else tell(message,5600)
 }
 async function changeBook(command){
+ if(checkingSession)await pendingProvider.catch(()=>{});
  if(busyBook)return false;
+ const owner=firebaseUser;
+ if(owner&&syncState!=='ready'){
+  bookProblem(tr('Account data unavailable. Retry in My trips.','Data akun belum tersedia. Coba lagi di Perjalanan.'));
+  return false
+ }
  busyBook=true;notebookUI();
  try{
-  if(accountMode)book=await remoteBook(command);
+  if(accountMode){
+   const next=await remoteBook(command);
+   if(owner!==firebaseUser)return false;
+   book=next
+  }
   else{
    const data=localBook(),{op,category,entry,value}=command;
    let rows=data[category].filter(row=>row.entry!==entry);
@@ -212,7 +291,11 @@ async function switchBook(useAccount){
  btn.disabled=true;
  $('bookStatus').textContent=tr('Loading…','Memuat…');
  try{
-  if(!useAccount&&firebaseUser){await firebaseUser.logout();firebaseUser=null}
+  if(firebaseUser){
+   if(useAccount)return await loadAccountLists();
+   await firebaseUser.logout();
+   return
+  }
   book=useAccount?await remoteBook():localBook();
   accountMode=useAccount;
   if(!useAccount){googleCredential='';window.google?.accounts?.id?.disableAutoSelect()}
@@ -223,15 +306,18 @@ async function switchBook(useAccount){
   busyBook=false;btn.disabled=false;notebookUI()
  }
 }
+function syncMessage(){
+ return syncState==='offline'?tr('Could not load your trips. Check your connection.','Perjalanan belum termuat. Periksa koneksi.'):tr('Loading your trips…','Memuat perjalanan…')
+}
 function openNotebook(tab){
  if(state||draw)return;
  if(!accountMode)book=localBook();
  closeSearch();
  const words=bookText();
  if(tab==='account'){
-  const device=tr('Saved places and history stay in this browser. Switching to your account opens a separate list for this tab.','Tempat dan riwayat tersimpan di browser ini. Saat beralih ke akun, tab ini membuka daftar terpisah.');
+  const device=tr('Guest places and history stay in this browser. Sign in to open your separate account list.','Tempat dan riwayat tamu tetap di browser ini. Masuk untuk membuka daftar akunmu.');
   const cloud=tr('New saves and alarm history sync to your signed-in account. Your GPS trail stays off the list.','Tempat baru dan riwayat alarm disinkronkan ke akunmu. Jejak GPS tidak ikut disimpan.');
-  const info=tr('Account mode stores destination coordinates, transport, trigger type and alarm time. Reload to return to browser mode.','Mode akun menyimpan koordinat tujuan, kendaraan, jenis pemicu, dan waktu alarm. Muat ulang untuk kembali ke mode browser.');
+  const info=accountMode&&!firebaseUser?tr('This local session ends on reload.','Sesi lokal ini berakhir saat halaman dimuat ulang.'):tr('You stay signed in on this browser. Sign out when you finish on a shared device.','Kamu tetap masuk di browser ini. Keluar setelah selesai jika perangkat dipakai bersama.');
   bookPage(tab,'<div class="bookIntro"><i>'+icon('person')+'</i><h3>'+(accountMode?tr('Using your account','Menggunakan akun'):tr('Saved on this device','Tersimpan di perangkat ini'))+'</h3><p>'+(accountMode?cloud:device)+'</p><p>'+info+'</p><button class="primary" id="switchBook">'+(accountMode?tr('Use this browser','Gunakan browser ini'):tr('Continue with Google','Lanjutkan dengan Google'))+'</button></div>');
   if(!accountMode)return offerGoogle();
   if(firebaseUser){
@@ -243,8 +329,19 @@ function openNotebook(tab){
    const reload=document.createElement('button');
    reload.className='bookReload';
    reload.textContent=tr('Refresh account data','Muat ulang data akun');
+   reload.disabled=syncState==='loading';
+   if(syncState!=='ready')$('bookStatus').textContent=syncMessage();
    reload.onclick=()=>switchBook(true);
    $('switchBook').after(reload)
+  }
+  return
+ }
+ if(checkingSession||syncState!=='ready'){
+  bookPage(tab,'<div class="bookIntro"><p>'+syncMessage()+'</p></div>');
+  if(syncState==='offline'){
+   const retry=document.createElement('button');
+   retry.className='bookReload';retry.textContent=tr('Retry','Coba lagi');
+   retry.onclick=()=>loadAccountLists();$('bookStatus').before(retry)
   }
   return
  }

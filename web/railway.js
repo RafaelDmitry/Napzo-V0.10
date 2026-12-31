@@ -55,6 +55,7 @@ const icon = (key) =>
   '<svg aria-hidden="true" class="i" viewBox="0 0 24 24"><path d="' + icons[key] + '"/></svg>';
 // Share theme and language with the map.
 const prefs = {};
+let signedIn=false;
 function readSetting(key, fallback) {
   try { return localStorage.getItem("ticket." + key) ?? fallback; }
   catch { return fallback; }
@@ -83,10 +84,12 @@ function translate() {
   $("lang").querySelector("span").textContent = prefs.lang.toUpperCase();
   label($("lang"), tr("Language", "Bahasa"));
   document.querySelectorAll(".close,.closePrompt").forEach((el) => label(el, tr("Close", "Tutup")));
-  label(
-    document.querySelector(".sign"),
-    tr("Google sign-in and trips", "Masuk dengan Google dan perjalanan"),
-  );
+  accountLabel();
+}
+function accountLabel() {
+  const button=document.querySelector('.sign');
+  button.querySelector('span').textContent=signedIn?tr('Account','Akun'):tr('Sign in','Masuk');
+  label(button,signedIn?tr('Account and trips','Akun dan perjalanan'):tr('Google sign-in and trips','Masuk dengan Google dan perjalanan'));
 }
 document.querySelectorAll("i[data-i]").forEach((el) => (el.outerHTML = icon(el.dataset.i)));
 function themeUI() {
@@ -262,8 +265,8 @@ function action(key) {
         tr("Privacy", "Privasi"),
         "<p>" +
           tr(
-            "GPS requires permission. Your browser calculates distances. Saved destinations and alarm history stay in this browser unless you switch to your account. Account mode saves new entries separately.",
-            "GPS memerlukan izin. Browser menghitung jarak. Tempat tersimpan dan riwayat alarm disimpan di browser ini. Jika kamu beralih ke akun, entri baru disimpan terpisah di akunmu.",
+            "GPS requires permission. Your browser calculates distances. Saved destinations and alarm history stay in this browser unless you switch to your account. Account mode saves new entries separately. You stay signed in on this browser until you sign out or the session expires.",
+            "GPS memerlukan izin. Browser menghitung jarak. Tempat tersimpan dan riwayat alarm disimpan di browser ini. Di mode akun, entri baru disimpan terpisah. Kamu tetap masuk di browser ini sampai keluar atau sesi berakhir.",
           ) +
           "</p><p>" +
           tr(
@@ -345,6 +348,11 @@ function guide(n = 0) {
   $("next").focus();
 }
 syncLanding();
+if(location.protocol!=='file:'){
+  import('./firebase-account.js').then(m=>m.prepare()).then(provider=>{
+    provider.observe(session=>{signedIn=!!session;accountLabel()});
+  }).catch(()=>{ /* The map and guest features work without Firebase. */ });
+}
 addEventListener("pageshow", event => { if (event.persisted) syncLanding(); });
 /*
  * Interaction references from 21st.dev. Native CSS and JS implementations.
